@@ -300,6 +300,23 @@ var STAT_DEFS = [
   {key:"standing", label:"Standing", max:12},
   {key:"control", label:"His Loss of Control", max:6}
 ];
+/* ---------------- ANONYMOUS ANALYTICS (GoatCounter-ready) ---------------- */
+/* Privacy: no cookies, no personal data, no save data, no player-entered text.
+   GOATCOUNTER_CODE stays empty until a free GoatCounter account is created;
+   while empty, sbCount() sends nothing and cannot fail or block the game.
+   After the account exists, set the site code below and redeploy: events
+   arrive in GoatCounter as paths /event/<name>; the referrer is captured by
+   GoatCounter from the request itself. Event names carry only chapter/turn/
+   option letters, never player-entered text. */
+var GOATCOUNTER_CODE = "";
+function sbCount(path){
+  try{
+    if(!GOATCOUNTER_CODE) return;
+    var img = new Image();
+    img.src = "https://" + GOATCOUNTER_CODE + ".goatcounter.com/count?p=" + encodeURIComponent("/event/" + path);
+  }catch(e){}
+}
+
 var SAVE_KEY = "starfallbond-v1";
 
 function freshSave(){
@@ -646,6 +663,7 @@ function applyChoice(run, ch, turn, opt){
     opt.effects.forEach(function(e){
       if(e.stat) save.stats[e.stat] = Math.max(0, save.stats[e.stat] + e.delta);
     });
+    sbCount("choice_ch" + ch.num + "_turn" + turn.n + "_" + opt.key);
     persist();
   }
   renderReader(false);
@@ -663,6 +681,7 @@ function advance(){
   var ch = chapterByNum(run.chapter);
   if(run.phase === "intro"){
     run.phase = "reading"; run.turn = 0;
+    if(view.mode === "live") sbCount("chapter_start_" + ch.num);
   } else if(run.phase === "reading" || run.phase === "consequence"){
     var turn = ch.turns[run.turn];
     if(run.phase === "reading" && turn.choices.length && !run.choices[ch.num+"-"+turn.n]){
@@ -687,6 +706,8 @@ function finishChapter(run, ch){
     if(save.completed.indexOf(ch.num) === -1) save.completed.push(ch.num);
     save.unlocked = Math.max(save.unlocked, Math.min(12, ch.num + 1));
     persist();
+    sbCount("chapter_complete_" + ch.num);
+    if(ch.num === 12) sbCount("game_complete");
   }
   renderReader(false);
   playSfx("bell");
@@ -808,6 +829,7 @@ document.addEventListener("keydown", function(e){
 });
 renderHome();
 updateBGM("home");
+sbCount("page_view");
 </script>
 </body>
 </html>
